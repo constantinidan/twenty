@@ -34,6 +34,14 @@ export const mergeEmailsFieldValues = (
   const allAdditionalEmails: string[] = [];
 
   recordsWithValues.forEach((record) => {
+    // Collect primary emails from non-priority records to preserve them
+    if (
+      hasRecordFieldValue(record.value.primaryEmail) &&
+      record.value.primaryEmail !== primaryEmail
+    ) {
+      allAdditionalEmails.push(record.value.primaryEmail);
+    }
+
     const additionalEmails = parseArrayOrJsonStringToArray<string>(
       record.value.additionalEmails,
     );
@@ -43,7 +51,10 @@ export const mergeEmailsFieldValues = (
     );
   });
 
-  const uniqueAdditionalEmails = Array.from(new Set(allAdditionalEmails));
+  // Deduplicate and exclude the selected primary email
+  const uniqueAdditionalEmails = Array.from(
+    new Set(allAdditionalEmails.filter((email) => email !== primaryEmail)),
+  );
 
   return {
     primaryEmail,

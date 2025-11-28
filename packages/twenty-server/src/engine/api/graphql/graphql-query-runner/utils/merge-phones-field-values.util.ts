@@ -50,6 +50,18 @@ export const mergePhonesFieldValues = (
   const allAdditionalPhones: AdditionalPhoneMetadata[] = [];
 
   recordsWithValues.forEach((record) => {
+    // Collect primary phones from non-priority records to preserve them
+    if (
+      hasRecordFieldValue(record.value.primaryPhoneNumber) &&
+      record.value.primaryPhoneNumber !== primaryPhoneNumber
+    ) {
+      allAdditionalPhones.push({
+        number: record.value.primaryPhoneNumber,
+        countryCode: record.value.primaryPhoneCountryCode,
+        callingCode: record.value.primaryPhoneCallingCode,
+      });
+    }
+
     if (Array.isArray(record.value.additionalPhones)) {
       allAdditionalPhones.push(
         ...record.value.additionalPhones.filter((phone) =>
@@ -59,7 +71,11 @@ export const mergePhonesFieldValues = (
     }
   });
 
-  const uniqueAdditionalPhones = uniqBy(allAdditionalPhones, 'number');
+  // Deduplicate by phone number and exclude the selected primary phone number
+  const uniqueAdditionalPhones = uniqBy(
+    allAdditionalPhones.filter((phone) => phone.number !== primaryPhoneNumber),
+    'number',
+  );
 
   return {
     primaryPhoneNumber,
