@@ -47,6 +47,17 @@ export const mergeLinksFieldValues = (
   const allSecondaryLinks: LinkMetadata[] = [];
 
   recordsWithValues.forEach((record) => {
+    // Collect primary links from non-priority records to preserve them
+    if (
+      hasRecordFieldValue(record.value.primaryLinkUrl) &&
+      record.value.primaryLinkUrl !== primaryLinkUrl
+    ) {
+      allSecondaryLinks.push({
+        url: record.value.primaryLinkUrl,
+        label: record.value.primaryLinkLabel,
+      });
+    }
+
     const secondaryLinks = parseArrayOrJsonStringToArray<LinkMetadata>(
       record.value.secondaryLinks,
     );
@@ -56,7 +67,11 @@ export const mergeLinksFieldValues = (
     );
   });
 
-  const uniqueSecondaryLinks = uniqBy(allSecondaryLinks, 'url');
+  // Deduplicate by URL and exclude the selected primary link URL
+  const uniqueSecondaryLinks = uniqBy(
+    allSecondaryLinks.filter((link) => link.url !== primaryLinkUrl),
+    'url',
+  );
 
   const result = {
     primaryLinkLabel,
